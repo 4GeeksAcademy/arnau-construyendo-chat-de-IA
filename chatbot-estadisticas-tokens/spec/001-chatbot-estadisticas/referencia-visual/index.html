@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CraftChat — Chat retro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --stone: #8b8b8b;
+    --stone-dark: #373737;
+    --stone-light: #c6c6c6;
+    --night: #1d1d1d;
+    --grass: #5d9c3b;
+    --grass-dark: #3e6b25;
+    --dirt: #7a5534;
+    --dirt-dark: #593c24;
+    --gold: #fcdb4a;
+    --xp: #80ff20;
+    --text: #ffffff;
+    --shadow: #3f3f3f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "VT323", monospace;
+    font-size: 20px;
+    color: var(--text);
+    background-color: var(--dirt);
+    background-image:
+      linear-gradient(45deg, var(--dirt-dark) 25%, transparent 25%, transparent 75%, var(--dirt-dark) 75%),
+      linear-gradient(45deg, var(--dirt-dark) 25%, transparent 25%, transparent 75%, var(--dirt-dark) 75%);
+    background-size: 32px 32px;
+    background-position: 0 0, 16px 16px;
+    image-rendering: pixelated;
+    min-height: 100vh;
+  }
+  .pixel { font-family: "Press Start 2P", monospace; }
+  .tshadow { text-shadow: 2px 2px 0 var(--shadow); }
+
+  /* Beveled Minecraft GUI panel */
+  .panel {
+    background: var(--stone-light);
+    color: #3f3f3f;
+    border: 3px solid #000;
+    box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555;
+  }
+  .slot {
+    background: var(--stone);
+    border: 2px solid;
+    border-color: var(--stone-dark) #fff #fff var(--stone-dark);
+  }
+  .dark-slot {
+    background: rgba(0,0,0,.72);
+    border: 3px solid #000;
+    box-shadow: inset 2px 2px 0 #2a2a2a, inset -2px -2px 0 #4a4a4a;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    height: 100vh;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  header.top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 12px;
+    background: var(--dirt);
+    border: 3px solid #000;
+    box-shadow: inset 0 10px 0 var(--grass), inset 0 14px 0 var(--grass-dark), inset -3px -3px 0 var(--dirt-dark);
+  }
+  header.top h1 { font-size: 16px; margin-top: 8px; color: var(--gold); }
+  header.top .sub { font-size: 18px; color: #f0e2c8; margin-top: 4px; }
+  .status { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 18px; }
+  .dot { width: 10px; height: 10px; background: var(--xp); box-shadow: 0 0 0 2px #000; animation: blink 1.2s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    min-height: 0;
+  }
+  @media (min-width: 860px) {
+    .layout { grid-template-columns: 1fr 320px; }
+  }
+
+  /* Chat */
+  .chat { display: flex; flex-direction: column; min-height: 0; padding: 10px; gap: 10px; }
+  .chat-title { display: flex; justify-content: space-between; align-items: center; font-size: 10px; padding: 4px 2px; }
+  .history {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 320px;
+    scrollbar-color: var(--stone) #000;
+  }
+  .msg { display: flex; gap: 10px; align-items: flex-start; max-width: 88%; animation: pop .18s steps(3); }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar { width: 40px; height: 40px; flex: none; border: 3px solid #000; image-rendering: pixelated; }
+  .avatar.steve {
+    background:
+      linear-gradient(#3b2a1a 0 30%, transparent 30%),
+      linear-gradient(90deg, transparent 20%, #fff 20% 35%, transparent 35% 65%, #fff 65% 80%, transparent 80%) 0 45%/100% 15% no-repeat,
+      linear-gradient(90deg, transparent 20%, #4a3aa0 25% 35%, transparent 35% 65%, #4a3aa0 65% 75%, transparent 80%) 0 45%/100% 15% no-repeat,
+      linear-gradient(90deg, transparent 35%, #6b3e2a 35% 65%, transparent 65%) 0 80%/100% 12% no-repeat,
+      #c69c6d;
+  }
+  .avatar.bot {
+    background:
+      linear-gradient(90deg, transparent 15%, #000 15% 40%, transparent 40% 60%, #000 60% 85%, transparent 85%) 0 30%/100% 22% no-repeat,
+      linear-gradient(90deg, transparent 40%, #000 40% 60%, transparent 60%) 0 60%/100% 15% no-repeat,
+      linear-gradient(90deg, transparent 25%, #000 25% 40%, transparent 40% 60%, #000 60% 75%, transparent 75%) 0 82%/100% 18% no-repeat,
+      #4caf35;
+  }
+  .bubble { padding: 8px 12px 10px; line-height: 1.15; }
+  .msg .meta { font-size: 16px; color: #aaa; margin-bottom: 4px; display: flex; gap: 10px; }
+  .msg .meta .name { color: var(--gold); }
+  .msg.user .meta .name { color: #55ffff; }
+  .msg .meta .tok { color: var(--xp); }
+  .msg .text { font-size: 21px; white-space: pre-wrap; word-break: break-word; }
+  .typing span { display: inline-block; width: 8px; height: 8px; background: #fff; margin-right: 4px; animation: blink .9s steps(2) infinite; }
+  .typing span:nth-child(2) { animation-delay: .3s; }
+  .typing span:nth-child(3) { animation-delay: .6s; }
+
+  form.composer { display: flex; gap: 8px; }
+  .composer label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .composer textarea {
+    flex: 1;
+    resize: none;
+    font: inherit;
+    font-size: 21px;
+    color: #fff;
+    padding: 10px 12px;
+    height: 56px;
+    outline: none;
+    caret-color: var(--gold);
+  }
+  .composer textarea::placeholder { color: #9a9a9a; }
+  .composer textarea:focus { box-shadow: inset 2px 2px 0 #2a2a2a, inset -2px -2px 0 #4a4a4a, 0 0 0 3px var(--gold); }
+
+  .btn {
+    font-family: "Press Start 2P", monospace;
+    font-size: 11px;
+    color: #fff;
+    text-shadow: 2px 2px 0 var(--shadow);
+    background: #6f6f6f;
+    border: 3px solid #000;
+    box-shadow: inset 3px 3px 0 #aaa, inset -3px -4px 0 #4a4a4a;
+    padding: 0 16px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .btn:hover, .btn:focus-visible { background: #7e88c9; box-shadow: inset 3px 3px 0 #bcc5ff, inset -3px -4px 0 #4a5293; color: #ffffa0; outline: none; }
+  .btn:active { box-shadow: inset -3px -3px 0 #aaa, inset 3px 3px 0 #4a4a4a; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.small { font-size: 8px; min-height: 32px; padding: 0 10px; }
+
+  /* Sidebar */
+  aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+  aside .panel { padding: 12px; }
+  aside h2 { font-size: 10px; margin-bottom: 10px; color: #3f3f3f; }
+  .grid-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stat { padding: 8px; }
+  .stat .k { font-size: 16px; color: #e8e8e8; text-shadow: 1px 1px 0 #333; }
+  .stat .v { font-family: "Press Start 2P", monospace; font-size: 13px; color: #fff; text-shadow: 2px 2px 0 #333; margin-top: 6px; }
+  .stat.wide { grid-column: span 2; }
+  .stat .v.gold { color: var(--gold); }
+
+  .hearts { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 6px; }
+  .heart { width: 18px; height: 16px; }
+  .xpbar { height: 14px; border: 2px solid #000; background: #202020; margin-top: 8px; position: relative; }
+  .xpbar > i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, var(--xp) 0 18px, #4c9a10 18px 20px); transition: width .4s steps(8); }
+  .xplvl { text-align: center; font-family: "Press Start 2P", monospace; font-size: 12px; color: var(--xp); text-shadow: 2px 2px 0 #000; margin-top: 6px; }
+  .row { display: flex; justify-content: space-between; font-size: 18px; color: #3f3f3f; }
+
+  .chart { display: flex; align-items: flex-end; gap: 4px; height: 110px; padding: 8px; }
+  .chart .bar { flex: 1; display: flex; flex-direction: column-reverse; min-width: 6px; }
+  .chart .bar i { display: block; border: 2px solid #000; border-top-width: 2px; }
+  .chart .bar .in { background: #55ffff; }
+  .chart .bar .out { background: var(--gold); border-bottom: 0; }
+  .legend { display: flex; gap: 14px; font-size: 17px; margin-top: 8px; color: #3f3f3f; }
+  .legend b { display: inline-block; width: 12px; height: 12px; border: 2px solid #000; margin-right: 6px; vertical-align: -1px; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 859px) {
+    .app { height: auto; }
+    .history { max-height: 60vh; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <h1 class="pixel tshadow">CraftChat</h1>
+      <p class="sub">Tu asistente cúbico de confianza</p>
+    </div>
+    <div class="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status">Servidor en línea</span></div>
+  </header>
+
+  <div class="layout">
+    <main class="panel chat" aria-label="Chat">
+      <div class="chat-title pixel">
+        <span>Historial de mensajes</span>
+        <button class="btn small" id="clear" type="button">Limpiar</button>
+      </div>
+      <div class="history dark-slot" id="history" role="log" aria-live="polite" aria-label="Historial de mensajes"></div>
+      <form class="composer" id="composer">
+        <label for="input">Escribe un mensaje</label>
+        <textarea id="input" class="dark-slot" placeholder="Escribe un mensaje y pulsa Enter..." rows="1"></textarea>
+        <button class="btn" id="send" type="submit">Enviar</button>
+      </form>
+    </main>
+
+    <aside aria-label="Estadísticas de tokens">
+      <section class="panel">
+        <h2 class="pixel">Consumo de tokens</h2>
+        <div class="grid-stats">
+          <div class="stat slot"><div class="k">Entrada</div><div class="v" id="sIn">0</div></div>
+          <div class="stat slot"><div class="k">Salida</div><div class="v" id="sOut">0</div></div>
+          <div class="stat slot"><div class="k">Mensajes</div><div class="v" id="sMsgs">0</div></div>
+          <div class="stat slot"><div class="k">Media/msg</div><div class="v" id="sAvg">0</div></div>
+          <div class="stat slot wide"><div class="k">Coste estimado (esmeraldas)</div><div class="v gold" id="sCost">0.0000</div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 class="pixel">Presupuesto</h2>
+        <div class="row"><span>Restante</span><span id="sLeft">8000 / 8000</span></div>
+        <div class="hearts" id="hearts" role="img" aria-label="Presupuesto restante"></div>
+        <div class="row" style="margin-top:12px"><span>Experiencia</span><span id="sTotal">0 tokens</span></div>
+        <div class="xpbar" aria-hidden="true"><i id="xp" style="width:0%"></i></div>
+        <div class="xplvl" id="lvl">Nivel 0</div>
+      </section>
+
+      <section class="panel">
+        <h2 class="pixel">Por mensaje</h2>
+        <div class="chart dark-slot" id="chart" role="img" aria-label="Gráfico de tokens por mensaje"></div>
+        <div class="legend"><span><b style="background:#55ffff"></b>Entrada</span><span><b style="background:#fcdb4a"></b>Salida</span></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const BUDGET = 8000;
+  const COST_IN = 0.000003, COST_OUT = 0.000015;
+  const historyEl = document.getElementById('history');
+  const input = document.getElementById('input');
+  const form = document.getElementById('composer');
+  const sendBtn = document.getElementById('send');
+  const statusEl = document.getElementById('status');
+
+  let messages = [];
+  let turns = [];
+  let busy = false;
+
+  const replies = [
+    "¡Buena pregunta! Para empezar, recoge madera golpeando un árbol. Con ella crea una mesa de trabajo y unas herramientas básicas antes de que caiga la noche.",
+    "Los creepers no soportan a los gatos. Si quieres proteger tu base, domestica unos cuantos con pescado crudo.",
+    "Para encontrar diamantes, excava en las capas profundas, cerca del nivel -58. Lleva antorchas y un cubo de agua por si encuentras lava.",
+    "Te recomiendo construir una granja de trigo junto a un río. El agua hidrata la tierra hasta 4 bloques de distancia.",
+    "Un portal al Nether necesita al menos 10 bloques de obsidiana y un mechero. ¡Cuidado con los ghasts al otro lado!",
+    "Entendido. He guardado eso en mi inventario de memoria. ¿Qué más quieres construir hoy?"
+  ];
+
+  const estimate = (t) => Math.max(1, Math.ceil(t.trim().length / 4));
+  const time = () => new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+  function heartSVG(fill) {
+    const full = '#e3242b', empty = '#3a0d0d';
+    const color = fill === 1 ? full : empty;
+    const half = fill === 0.5;
+    return `<svg class="heart" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true">
+      <path fill="#000" d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/>
+      <path fill="${color}" d="M1 1h2v1h1v1h1V2h1V1h2v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/>
+      ${half ? `<path fill="${full}" d="M1 1h2v1h1v5H3V5H2V4H1z"/>` : ''}
+      <path fill="#fff" fill-opacity=".7" d="M1 1h1v1H1z"/>
+    </svg>`;
+  }
+
+  function addMessage(role, text, tokens) {
+    const m = { role, text, tokens, time: time() };
+    messages.push(m);
+    renderMessage(m);
+    return m;
+  }
+
+  function renderMessage(m) {
+    const el = document.createElement('div');
+    el.className = 'msg ' + m.role;
+    const name = m.role === 'user' ? 'Steve' : 'CraftBot';
+    el.innerHTML = `
+      <div class="avatar ${m.role === 'user' ? 'steve' : 'bot'}" aria-hidden="true"></div>
+      <div class="bubble dark-slot">
+        <div class="meta"><span class="name">&lt;${name}&gt;</span><span>${m.time}</span><span class="tok">${m.tokens} tk</span></div>
+        <div class="text"></div>
+      </div>`;
+    el.querySelector('.text').textContent = m.text;
+    historyEl.appendChild(el);
+    historyEl.scrollTop = historyEl.scrollHeight;
+  }
+
+  function showTyping() {
+    const el = document.createElement('div');
+    el.className = 'msg bot';
+    el.id = 'typing';
+    el.innerHTML = `<div class="avatar bot" aria-hidden="true"></div>
+      <div class="bubble dark-slot"><div class="typing" aria-label="CraftBot está escribiendo"><span></span><span></span><span></span></div></div>`;
+    historyEl.appendChild(el);
+    historyEl.scrollTop = historyEl.scrollHeight;
+  }
+
+  function updateStats() {
+    const tin = turns.reduce((a, t) => a + t.in, 0);
+    const tout = turns.reduce((a, t) => a + t.out, 0);
+    const total = tin + tout;
+    const left = Math.max(0, BUDGET - total);
+    document.getElementById('sIn').textContent = tin.toLocaleString('es-ES');
+    document.getElementById('sOut').textContent = tout.toLocaleString('es-ES');
+    document.getElementById('sMsgs').textContent = messages.length;
+    document.getElementById('sAvg').textContent = messages.length ? Math.round(total / messages.length) : 0;
+    document.getElementById('sCost').textContent = (tin * COST_IN + tout * COST_OUT).toFixed(4);
+    document.getElementById('sLeft').textContent = `${left} / ${BUDGET}`;
+    document.getElementById('sTotal').textContent = `${total} tokens`;
+
+    const ratio = left / BUDGET * 10;
+    let h = '';
+    for (let i = 0; i < 10; i++) {
+      const f = ratio >= i + 1 ? 1 : ratio > i + 0.5 - 0.001 ? 0.5 : 0;
+      h += heartSVG(f);
+    }
+    const hearts = document.getElementById('hearts');
+    hearts.innerHTML = h;
+    hearts.setAttribute('aria-label', `Presupuesto restante: ${left} de ${BUDGET} tokens`);
+
+    const per = 250;
+    document.getElementById('lvl').textContent = 'Nivel ' + Math.floor(total / per);
+    document.getElementById('xp').style.width = ((total % per) / per * 100) + '%';
+
+    const chart = document.getElementById('chart');
+    const recent = turns.slice(-12);
+    const max = Math.max(60, ...recent.map(t => t.in + t.out));
+    chart.innerHTML = recent.length ? recent.map(t => `
+      <div class="bar" title="Entrada ${t.in} / Salida ${t.out}">
+        <i class="in" style="height:${t.in / max * 86}px"></i>
+        <i class="out" style="height:${t.out / max * 86}px"></i>
+      </div>`).join('') : '<span style="color:#aaa;font-size:18px;margin:auto">Sin datos todavía</span>';
+  }
+
+  function send(text) {
+    if (busy || !text.trim()) return;
+    const inTok = estimate(text) + 12;
+    addMessage('user', text.trim(), inTok);
+    updateStats();
+    busy = true;
+    sendBtn.disabled = true;
+    statusEl.textContent = 'CraftBot está escribiendo...';
+    showTyping();
+    setTimeout(() => {
+      document.getElementById('typing')?.remove();
+      const reply = replies[Math.floor(Math.random() * replies.length)];
+      const outTok = estimate(reply);
+      addMessage('bot', reply, outTok);
+      turns.push({ in: inTok, out: outTok });
+      updateStats();
+      busy = false;
+      sendBtn.disabled = false;
+      statusEl.textContent = 'Servidor en línea';
+    }, 900 + Math.random() * 700);
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = input.value;
+    input.value = '';
+    send(v);
+    input.focus();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  document.getElementById('clear').addEventListener('click', () => {
+    messages = []; turns = [];
+    historyEl.innerHTML = '';
+    seed();
+  });
+
+  function seed() {
+    const seedData = [
+      ['bot', '¡Bienvenido al mundo, aventurero! Soy CraftBot. Pregúntame lo que quieras sobre construir, sobrevivir o explorar.'],
+      ['user', '¿Cómo sobrevivo a mi primera noche?'],
+      ['bot', 'Fácil: tala árboles, fabrica una espada de madera y cava un refugio en una colina. Tapa la entrada con un bloque y espera al amanecer.']
+    ];
+    let pendingIn = 0;
+    seedData.forEach(([r, t]) => {
+      const tk = estimate(t) + (r === 'user' ? 12 : 0);
+      addMessage(r, t, tk);
+      if (r === 'user') pendingIn = tk;
+      else { turns.push({ in: pendingIn || 40, out: tk }); pendingIn = 0; }
+    });
+    updateStats();
+  }
+
+  seed();
+</script>
+</body>
+</html>
