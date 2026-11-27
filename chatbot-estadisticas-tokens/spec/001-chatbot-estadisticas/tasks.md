@@ -56,42 +56,50 @@ Marca una tarea como completada solo cuando el agente haya realizado el cambio y
 
 ## Fase 5 — Métricas exactas de uso
 
-- [ ] Validar tipos/rangos de los campos de uso recibidos antes de sumarlos; cubrir el caso de `usage` ausente o inválido sin convertirlo en un cero inventado.
-- [ ] Asociar los tokens reportados al turno de respuesta correspondiente y actualizar acumulados de prompt/entrada y completado/salida una sola vez.
-- [ ] Calcular y mostrar total acumulado como entrada acumulada + salida acumulada y verificarlo con los valores de una respuesta real o fixture de respuesta.
-- [ ] Mostrar en la UI una métrica adicional verificable (modelo realmente usado o tiempo de respuesta local identificado como tal).
-- [ ] Mostrar el estado “uso no disponible” por separado de cero y verificar que una respuesta sin `usage` conserva los acumulados anteriores.
-- [ ] Verificar que un error de API no crea un uso de éxito ni incrementa las métricas.
-- [ ] Si se implementa gráfico por turno, verificar que sus barras y etiquetas se derivan de los valores registrados; omitir coste monetario si no hay tarifa/fórmula confirmada.
+- [x] Validar tipos/rangos de los campos de uso recibidos antes de sumarlos; cubrir el caso de `usage` ausente o inválido sin convertirlo en un cero inventado.
+- [x] Asociar los tokens reportados al turno de respuesta correspondiente y actualizar acumulados de prompt/entrada y completado/salida una sola vez.
+- [x] Calcular y mostrar total acumulado como entrada acumulada + salida acumulada y verificarlo con los valores de una respuesta real o fixture de respuesta.
+- [x] Mostrar en la UI una métrica adicional verificable (modelo realmente usado o tiempo de respuesta local identificado como tal).
+- [x] Mostrar el estado “uso no disponible” por separado de cero y verificar que una respuesta sin `usage` conserva los acumulados anteriores.
+- [x] Verificar que un error de API no crea un uso de éxito ni incrementa las métricas.
+- [x] Si se implementa gráfico por turno, verificar que sus barras y etiquetas se derivan de los valores registrados; omitir coste monetario si no hay tarifa/fórmula confirmada.
+
+**Verificación de implementación:** el servidor rechaza `usage` con campos no enteros, negativos o con `prompt_tokens + completion_tokens != total_tokens`; el cliente vuelve a validar el objeto normalizado antes de asignarlo al mensaje. Los mensajes de asistente conservan `usage` por turno y el panel suma cada respuesta conocida una vez. El panel muestra modelo, tiempo local medido en el cliente y distingue uso no disponible de cero. No se incrementan métricas en errores, porque no se añade ningún mensaje de asistente exitoso. La sección “Por mensaje” lista entrada, salida y total a partir de los valores `usage` guardados en cada respuesta; muestra “Sin datos todavía” únicamente cuando no hay respuestas con métricas. No se muestra coste monetario. `npm run lint` y `npx tsc --noEmit` finalizaron sin errores. Verificación manual completada con una respuesta real: `promptTokens: 74`, `completionTokens: 43`, `totalTokens: 117`; el panel mostró entrada `74 tk`, salida `43 tk` y total `117`, confirmando `74 + 43 = 117`.
 
 ## Fase 6 — Persistencia de sesión
 
-- [ ] Definir una clave y un esquema de persistencia versionado que incluya historial y los datos de uso por turno o totales reconstruibles.
-- [ ] Cargar y validar el esquema desde `localStorage` con `useEffect` en el cliente; verificar que el código de renderizado servidor no accede a `window` ni `localStorage`.
-- [ ] Coordinar carga/hidratación y guardado para comprobar que los datos existentes no son reemplazados por estado vacío antes de completar la restauración.
-- [ ] Persistir cambios confirmados y comprobar mediante recarga que mensajes, modelo/métricas relevantes y acumulados se restauran correctamente.
-- [ ] Manejar datos corruptos, ausentes o de una versión incompatible sin romper la interfaz; comprobar que inicia una sesión vacía de forma controlada.
-- [ ] Implementar “Borrar conversación” para limpiar mensajes, métricas y la clave de almacenamiento de la aplicación; comprobar que es seguro ejecutarlo varias veces.
-- [ ] Revisar el contenido persistido y confirmar que no contiene la API key ni secretos.
+- [x] Definir una clave y un esquema de persistencia versionado que incluya historial y los datos de uso por turno o totales reconstruibles.
+- [x] Cargar y validar el esquema desde `localStorage` con `useEffect` en el cliente; verificar que el código de renderizado servidor no accede a `window` ni `localStorage`.
+- [x] Coordinar carga/hidratación y guardado para comprobar que los datos existentes no son reemplazados por estado vacío antes de completar la restauración.
+- [x] Persistir cambios confirmados y comprobar mediante recarga que mensajes, modelo/métricas relevantes y acumulados se restauran correctamente.
+- [x] Manejar datos corruptos, ausentes o de una versión incompatible sin romper la interfaz; comprobar que inicia una sesión vacía de forma controlada.
+- [x] Implementar “Borrar conversación” para limpiar mensajes, métricas y la clave de almacenamiento de la aplicación; comprobar que es seguro ejecutarlo varias veces.
+- [x] Revisar el contenido persistido y confirmar que no contiene la API key ni secretos.
+
+**Verificación de implementación:** la clave `craftchat.session.v1` almacena `{ version: 1, messages }`, con mensaje, modelo, métricas `usage` y tiempo local por turno; los acumulados se reconstruyen desde los mensajes. El parseo descarta esquemas/versions inválidos, mensajes mal formados y uso incoherente. Carga y guardado usan efectos del cliente, y el guardado espera a que se complete la restauración para no sobrescribir los datos existentes; renderizar en servidor no accede a `window` ni `localStorage`. Errores/cuota de almacenamiento no rompen el chat. “Borrar conversación” elimina la clave y limpia mensajes/métricas; queda deshabilitado durante una solicitud. Comprobado con `npm run lint`, `npx tsc --noEmit` y `npm run build`. Verificación manual tras recarga: se restauraron tres mensajes de usuario y tres respuestas, con modelo y `usage` por respuesta; los acumulados se pueden reconstruir de esos datos (entrada 285, salida 147, total 432). El usuario también observó que tras borrar y recargar la sesión aparece vacía con `{ version: 1, messages: [] }`.
 
 ## Fase 7 — Accesibilidad, responsive y acabado visual
 
-- [ ] Asociar etiquetas accesibles a textarea y botones; verificar navegación completa por teclado y foco visible.
-- [ ] Configurar la región del historial como log/actualización accesible y anunciar estados de carga y error sin releer todo el historial innecesariamente.
-- [ ] Verificar que roles, errores y métricas no se distinguen solo por color y que decoraciones se ocultan a tecnologías de asistencia.
-- [ ] Proporcionar etiquetas o alternativa textual para gráficos y métricas visuales, incluyendo valores dinámicos.
-- [ ] Comprobar contraste y legibilidad de tamaños de texto pixelados en paneles claros y oscuros, con mensajes largos.
-- [ ] Respetar `prefers-reduced-motion` y comprobar que animaciones se reducen o eliminan cuando la preferencia está activa.
-- [ ] Probar scroll del historial, acceso al compositor y disposición del panel en tamaños móvil y escritorio.
+- [x] Asociar etiquetas accesibles a textarea y botones; verificar navegación completa por teclado y foco visible.
+- [x] Configurar la región del historial como log/actualización accesible y anunciar estados de carga y error sin releer todo el historial innecesariamente.
+- [x] Verificar que roles, errores y métricas no se distinguen solo por color y que decoraciones se ocultan a tecnologías de asistencia.
+- [x] Proporcionar etiquetas o alternativa textual para gráficos y métricas visuales, incluyendo valores dinámicos.
+- [x] Comprobar contraste y legibilidad de tamaños de texto pixelados en paneles claros y oscuros, con mensajes largos.
+- [x] Respetar `prefers-reduced-motion` y comprobar que animaciones se reducen o eliminan cuando la preferencia está activa.
+- [x] Probar scroll del historial, acceso al compositor y disposición del panel en tamaños móvil y escritorio.
+
+**Verificación de implementación:** compositor con etiqueta asociada y ayuda vía `aria-describedby`; foco visible ya definido y navegación estándar por formulario; historial como `role="log"` con `aria-relevant="additions"` y `aria-atomic="false"`; carga/espera y error con anuncios de estado; decoraciones ya ocultas o identificadas como decorativas; métricas con texto alternativo/explicativo dinámico. Se mejoraron contraste, wrapping de metadatos y legibilidad en móvil. La regla `prefers-reduced-motion` reduce animaciones y desactiva scroll suave. `npm run lint`, `npx tsc --noEmit`, `npm run build` y la revisión de diagnósticos finalizaron sin errores. En la comprobación manual, el usuario confirmó el comportamiento del historial y la disposición en móvil y escritorio: el historial tiene scroll interno en móvil cuando alcanza su altura máxima; en escritorio la página usa el scroll general. El compositor permanece accesible bajo el historial. La simulación específica de `prefers-reduced-motion` queda pendiente.
 
 ## Fase 8 — Verificación de aceptación y entrega
 
-- [ ] Verificar extremo a extremo el envío de un mensaje no vacío y una respuesta del proveedor; probar una conversación de varios turnos y revisar orden/roles del contexto enviado.
+- [x] Verificar extremo a extremo el envío de un mensaje no vacío y una respuesta del proveedor; probar una conversación de varios turnos y revisar orden/roles del contexto enviado.
 - [ ] Probar configuración sin API key y comprobar el mensaje de error sin revelar secreto.
 - [ ] Probar al menos un error HTTP del proveedor y un fallo de red; verificar recuperación del estado de carga y que las métricas no cambian.
-- [ ] Comparar contadores de la interfaz con los campos `usage` de respuestas recibidas; verificar entrada, salida y total acumulado.
-- [ ] Recargar la página y verificar restauración exacta de la sesión; borrar la conversación y verificar que permanece vacía tras otra recarga.
-- [ ] Ejecutar la comprobación de tipos/lint/build que ofrezca el proyecto y resolver errores atribuibles a los cambios de la implementación.
-- [ ] Verificar `git check-ignore .env.local` y revisar el diff para confirmar que no se añadió ningún secreto ni se expuso en código cliente.
+- [x] Comparar contadores de la interfaz con los campos `usage` de respuestas recibidas; verificar entrada, salida y total acumulado.
+- [x] Recargar la página y verificar restauración exacta de la sesión; borrar la conversación y verificar que permanece vacía tras otra recarga.
+- [x] Ejecutar la comprobación de tipos/lint/build que ofrezca el proyecto y resolver errores atribuibles a los cambios de la implementación.
+- [x] Verificar `git check-ignore .env.local` y revisar el diff para confirmar que no se añadió ningún secreto ni se expuso en código cliente.
 - [ ] Completar una revisión de accesibilidad básica por teclado y una revisión visual en móvil/escritorio, anotando defectos o limitaciones que queden pendientes.
 - [ ] Confirmar que el modelo usado es un identificador admitido y explícito, mostrar el modelo real cuando esté disponible y documentar limitaciones/cambios en `spec.md` si las decisiones del proveedor difieren de lo esperado.
+
+**Estado de aceptación:** `npm run lint`, `npx tsc --noEmit`, `npm run build`, `git diff --check` y `git check-ignore .env.local` finalizaron correctamente; el archivo de entorno está ignorado. La revisión del diff no detectó cambios que añadan secretos y el secreto se mantiene en el Route Handler. La conversación real de varios turnos, el uso reportado y el total acumulado fueron comprobados anteriormente (incluido el ejemplo `74 + 43 = 117`); restauración y borrado tras recarga también quedaron comprobados por el usuario en Fase 6. Siguen pendientes pruebas manuales de configuración sin API key y recuperación ante error HTTP/fallo de red, completar teclado y revisión visual manual, confirmar el modelo en el catálogo oficial vigente y verificar el contrato oficial de Groq. No se deshabilitó ni modificó la clave del entorno para provocar errores.

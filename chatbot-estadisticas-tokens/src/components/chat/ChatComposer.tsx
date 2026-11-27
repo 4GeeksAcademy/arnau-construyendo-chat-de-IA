@@ -11,6 +11,7 @@ export function ChatComposer({ value, onChange, onSend, disabled }: ChatComposer
       <label className="sr-only" htmlFor="chat-message">Escribe tu mensaje</label>
       <textarea
         id="chat-message"
+        aria-describedby="composer-hint"
         value={value}
         onChange={(event) => onChange?.(event.target.value)}
         onKeyDown={(event) => {
@@ -26,8 +27,8 @@ export function ChatComposer({ value, onChange, onSend, disabled }: ChatComposer
       <button className="pixel-button" type="submit" disabled={disabled}>
         <span aria-hidden="true">➤</span> ENVIAR
       </button>
-      {disabled && <p className="composer-status" role="status">Preparando respuesta de demostración…</p>}
-      <p className="composer-hint">ENTER PARA ENVIAR · SHIFT + ENTER PARA NUEVA LÍNEA</p>
+      {disabled && <p className="composer-status" role="status" aria-live="polite">Esperando respuesta del asistente…</p>}
+      <p id="composer-hint" className="composer-hint">Enter para enviar · Shift + Enter para nueva línea</p>
     </form>
   );
 }

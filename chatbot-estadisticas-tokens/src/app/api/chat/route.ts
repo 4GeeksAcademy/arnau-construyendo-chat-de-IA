@@ -28,10 +28,16 @@ function parseUsage(value: unknown): MessageUsage {
   if (![promptTokens, completionTokens, totalTokens].every(
     (tokenCount) => Number.isSafeInteger(tokenCount) && Number(tokenCount) >= 0,
   )) return null;
+
+  const normalizedPrompt = promptTokens as number;
+  const normalizedCompletion = completionTokens as number;
+  const normalizedTotal = totalTokens as number;
+  if (normalizedPrompt + normalizedCompletion !== normalizedTotal) return null;
+
   return {
-    promptTokens: promptTokens as number,
-    completionTokens: completionTokens as number,
-    totalTokens: totalTokens as number,
+    promptTokens: normalizedPrompt,
+    completionTokens: normalizedCompletion,
+    totalTokens: normalizedTotal,
   };
 }
 

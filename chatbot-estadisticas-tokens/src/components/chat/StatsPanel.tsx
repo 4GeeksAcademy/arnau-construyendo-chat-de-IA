@@ -17,6 +17,8 @@ export function StatsPanel({ messages }: StatsPanelProps) {
   const userCount = messages.filter((message) => message.role === "user").length;
   const knownUsage = messages.filter((message) => message.role === "assistant" && message.usage !== null);
   const latestModel = [...messages].reverse().find((message) => message.role === "assistant" && message.model)?.model;
+  const latestAssistant = [...messages].reverse().find((message) => message.role === "assistant");
+  const latestResponseTime = latestAssistant?.responseTimeMs;
   const promptTokens = knownUsage.reduce((sum, message) => sum + (message.usage?.promptTokens ?? 0), 0);
   const completionTokens = knownUsage.reduce((sum, message) => sum + (message.usage?.completionTokens ?? 0), 0);
   const totalTokens = promptTokens + completionTokens;
@@ -34,20 +36,38 @@ export function StatsPanel({ messages }: StatsPanelProps) {
           <MetricSlot label="MENSAJES" value={String(userCount)} />
           <MetricSlot label="MEDIA / MSG" value={knownUsage.length ? `${Math.round(totalTokens / knownUsage.length)} tk` : "—"} />
         </div>
-        <p className="usage-note">{knownUsage.length ? "Uso reportado por respuestas disponibles." : "Uso no disponible: la demo no estima tokens."}</p>
+        <p className="usage-note" role="status" aria-live="polite">{latestAssistant
+          ? latestAssistant.usage
+            ? "Uso reportado por respuestas disponibles."
+            : "Uso no disponible en la última respuesta; los acumulados anteriores se conservan."
+          : "Uso no disponible: aún no hay una respuesta con métricas."}</p>
       </section>
       <section className="stats-section session-card">
         <h3 className="pixel-label">SESIÓN ACTUAL</h3>
-        <div className="total-row"><span>TOTAL DE TOKENS</span><strong>{totalTokens}</strong></div>
-        <div className="xp-track" role="img" aria-label={`Progreso de tokens: ${totalTokens}`}><span /></div>
-        <p className="session-caption">{latestModel ? `Modelo: ${latestModel}.` : "Modelo no disponible."} {knownUsage.length ? "Totales basados en uso reportado." : "Uso no disponible en las respuestas."}</p>
+        <div className="total-row" aria-label={`Total acumulado: ${totalTokens} tokens`}><span>TOTAL DE TOKENS</span><strong aria-hidden="true">{totalTokens}</strong></div>
+        <p className="session-caption">El total equivale a entrada acumulada más salida acumulada.</p>
+        <div className="xp-track" role="img" aria-label={`Visualización decorativa del total de tokens: ${totalTokens}`}><span /></div>
+        <p className="session-caption">{latestModel ? `Modelo: ${latestModel}.` : "Modelo no disponible."} {typeof latestResponseTime === "number" ? `Tiempo local: ${latestResponseTime} ms.` : "Tiempo local no disponible."}</p>
       </section>
       <section className="stats-section">
         <h3 className="pixel-label">POR MENSAJE</h3>
-        <div className="chart-empty" role="img" aria-label="Aún no hay datos por mensaje">
-          <span aria-hidden="true">▥</span>
-          <p>Sin datos todavía</p>
-        </div>
+        {knownUsage.length > 0 ? (
+          <ol className="per-message-list" aria-label="Tokens reportados por respuesta del asistente">
+            {knownUsage.map((message, index) => (
+              <li className="per-message-item" key={message.id}>
+                <span className="per-message-title">Respuesta {index + 1}</span>
+                <span className="per-message-value accent-cyan">Entrada: {message.usage!.promptTokens} tk</span>
+                <span className="per-message-value accent-gold">Salida: {message.usage!.completionTokens} tk</span>
+                <strong>Total: {message.usage!.totalTokens} tk</strong>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <div className="chart-empty">
+            <span aria-hidden="true">▥</span>
+            <p>Sin datos todavía</p>
+          </div>
+        )}
       </section>
       <div className="stats-legend"><span><i className="legend-cyan" /> Entrada</span><span><i className="legend-gold" /> Salida</span></div>
     </aside>

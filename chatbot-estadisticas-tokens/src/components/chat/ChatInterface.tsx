@@ -1,17 +1,63 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChatComposer } from "./ChatComposer";
 import { MessageHistory } from "./MessageHistory";
 import { StatsPanel } from "./StatsPanel";
-import type { ChatMessage, ChatStatus } from "./types";
+import { readStoredSession, removeStoredSession, writeStoredSession } from "./sessionStorage";
+import type { ChatMessage, ChatStatus, MessageUsage } from "./types";
+
+function parseUsage(value: unknown): MessageUsage {
+  if (!value || typeof value !== "object") return null;
+  const usage = value as Record<string, unknown>;
+  const promptTokens = usage.promptTokens;
+  const completionTokens = usage.completionTokens;
+  const totalTokens = usage.totalTokens;
+  if (![promptTokens, completionTokens, totalTokens].every(
+    (tokenCount) => Number.isSafeInteger(tokenCount) && Number(tokenCount) >= 0,
+  )) return null;
+
+  const normalizedPrompt = promptTokens as number;
+  const normalizedCompletion = completionTokens as number;
+  const normalizedTotal = totalTokens as number;
+  return normalizedPrompt + normalizedCompletion === normalizedTotal
+    ? { promptTokens: normalizedPrompt, completionTokens: normalizedCompletion, totalTokens: normalizedTotal }
+    : null;
+}
 
 export function ChatInterface() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<ChatStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [isRestored, setIsRestored] = useState(false);
   const requestInProgress = useRef(false);
+  const skipNextSave = useRef(false);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setMessages(readStoredSession());
+      setIsRestored(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isRestored) return;
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      return;
+    }
+    writeStoredSession(messages);
+  }, [isRestored, messages]);
+
+  function clearConversation() {
+    if (requestInProgress.current) return;
+    skipNextSave.current = true;
+    removeStoredSession();
+    setMessages([]);
+    setError(null);
+    setStatus("idle");
+  }
 
   async function sendMessage() {
     const content = draft.trim();
@@ -24,9 +70,10 @@ export function ChatInterface() {
     setMessages((current) => [...current, {
       id: crypto.randomUUID(), role: "user", content,
       timestamp: new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }),
-      model: null, usage: null,
+      model: null, usage: null, responseTimeMs: null,
     }]);
 
+    const requestStartedAt = performance.now();
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
@@ -55,14 +102,15 @@ export function ChatInterface() {
         || typeof payload.content !== "string" || !payload.content.trim()) {
         throw new Error("El servidor devolvió una respuesta sin contenido.");
       }
-      const result = payload as { content: string; model?: unknown; usage?: ChatMessage["usage"] };
+      const result = payload as { content: string; model?: unknown; usage?: unknown };
       const assistantMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: "assistant",
         content: result.content,
         timestamp: new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }),
         model: typeof result.model === "string" ? result.model : null,
-        usage: result.usage ?? null,
+        usage: parseUsage(result.usage),
+        responseTimeMs: Math.round(performance.now() - requestStartedAt),
       };
       setMessages((current) => [...current, assistantMessage]);
       setStatus("idle");
@@ -92,7 +140,12 @@ export function ChatInterface() {
         <section className="chat-panel pixel-panel" aria-labelledby="chat-heading">
           <div className="section-heading">
             <h2 id="chat-heading" className="pixel-label">CHAT</h2>
-            <span className="session-badge">{status === "loading" ? "EN CURSO" : "SESIÓN ACTIVA"}</span>
+            <div className="chat-session-actions">
+              <span className="session-badge">{status === "loading" ? "EN CURSO" : "SESIÓN ACTIVA"}</span>
+              <button type="button" className="clear-chat-button" onClick={clearConversation} disabled={status === "loading"}>
+                Borrar conversación
+              </button>
+            </div>
           </div>
           <MessageHistory messages={messages} />
           {error && <p className="chat-error" role="alert">{error}</p>}

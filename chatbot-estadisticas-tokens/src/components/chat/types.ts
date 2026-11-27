@@ -13,6 +13,7 @@ export type ChatMessage = {
   timestamp: string;
   model: string | null;
   usage: MessageUsage;
+  responseTimeMs: number | null;
 };
 
 export type ChatStatus = "idle" | "loading" | "error";
