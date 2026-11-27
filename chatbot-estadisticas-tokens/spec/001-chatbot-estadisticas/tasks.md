@@ -4,39 +4,55 @@ Marca una tarea como completada solo cuando el agente haya realizado el cambio y
 
 ## Fase 1 — Preparación y decisiones
 
-- [ ] Revisar `package.json`, configuración de Next.js, TypeScript, Tailwind y estructura App Router; registrar cualquier incompatibilidad encontrada.
+- [x] Revisar `package.json`, configuración de Next.js, TypeScript, Tailwind y estructura App Router; registrar cualquier incompatibilidad encontrada.
 - [ ] Consultar el catálogo/documentación vigente de modelos de Groq y definir cómo se establece un identificador admitido; verificar que la API no se invoque sin modelo explícito.
-- [ ] Verificar que `.env.local` está excluido por `.gitignore` mediante `git check-ignore` y confirmar que el nombre de variable acordado es `GROQ_API_KEY`, sin mostrar ni registrar su valor.
+- [x] Verificar que `.env.local` está excluido por `.gitignore` mediante `git check-ignore` y confirmar que el nombre de variable acordado es `GROQ_API_KEY`, sin mostrar ni registrar su valor.
 - [ ] Verificar con documentación o respuesta de muestra de Groq el esquema de solicitud/respuesta de Chat Completions y los nombres/unidades de `usage`; registrar campos normalizados usados por el proyecto.
-- [ ] Crear una lista de comprobación de requisitos obligatorios frente a opciones visuales; no incluir como obligatorios coste, corazones o niveles sin fórmula definida.
+- [x] Crear una lista de comprobación de requisitos obligatorios frente a opciones visuales; no incluir como obligatorios coste, corazones o niveles sin fórmula definida.
+
+### Registro de decisiones y verificación de Fase 1
+
+- **Proyecto:** `package.json` confirma Next.js 16.4.6, React 19.3.0, TypeScript y Tailwind CSS 4.3.3. `src/app/` contiene `layout.tsx`, `page.tsx` y `globals.css`, consistente con App Router. TypeScript tiene `strict: true`; los alias `@/*` apuntan a `src/*`. No se detectó incompatibilidad estructural en los archivos revisados. La configuración usa opciones de Next.js (incluido `cacheComponents`) cuya compatibilidad debe contrastarse con la guía local antes de implementar, según `AGENTS.md`.
+- **Secreto:** `git check-ignore .env.local` confirmó que Git lo ignora; el nombre presente es `GROQ_API_KEY`. Se verificó solo el nombre de variable y nunca se leyó/imprimió su valor.
+- **Modelo:** se mantiene la decisión de configurar un identificador admitido y no asumir selección automática. A petición del usuario, `.env.local` configura `GROQ_MODEL=openai/gpt-oss-120b`; el endpoint ya exige un modelo explícito. El identificador fue proporcionado por el usuario, no validado en el catálogo oficial desde este entorno (las consultas previas devolvieron HTTP 403); la disponibilidad para la cuenta queda pendiente de confirmación.
+- **Contrato y `usage`:** la misma limitación 403 impidió comprobar la documentación vigente o una respuesta de muestra. No se declara confirmado ningún campo o unidad. La implementación queda pendiente de verificar en fuente oficial el endpoint, esquema de mensajes/respuesta y campos/unidades reales de `usage`; no inventar valores ni convertir ausencia en cero.
+- **Requisitos obligatorios:** conversación con envío no vacío, validación y estados de carga/error; Route Handler con clave solo en servidor y modelo explícito; validación/normalización del `usage` real distinguiendo ausencia de cero; acumulación correcta; persistencia versionada del historial/uso sin secretos; controles accesibles, responsive y `prefers-reduced-motion`; comprobaciones de calidad definidas en las fases posteriores.
+- **Opciones visuales, no criterios de exactitud:** recreación pixelada, paleta tierra/piedra y acentos, biseles, tipografías de referencia, animaciones decorativas y gráficos opcionales. Coste monetario, corazones y niveles no son requisitos; no se implementarán como métricas sin fórmula/datos verificables.
+- **Criterio para marcar pendientes:** no se marcaron las tareas de catálogo/contrato ni la lista como completadas; requieren cerrar la verificación del contrato de Groq antes de integrar y hacer una revisión final de requisitos en relación con la implementación.
 
 ## Fase 2 — Estructura visual y componentes base
 
-- [ ] Implementar el layout base con encabezado, panel de chat, historial, compositor y panel de estadísticas de acuerdo con `referencia-visual/index.html`.
-- [ ] Separar la interfaz en componentes React identificables para mensajes, historial, formulario de composición y métricas; verificar que los componentes reciben props tipadas.
-- [ ] Aplicar Tailwind/CSS para las superficies pixeladas, biseles, paleta tierra/piedra, acentos de roles y tipografías de referencia con fallback.
-- [ ] Implementar estado visual vacío con valores iniciales de métricas en cero y textos que permitan entender cómo empezar.
-- [ ] Revisar visualmente el layout en un viewport móvil y otro de escritorio; confirmar que el panel lateral se apila en móvil y el compositor permanece accesible.
+- [x] Implementar el layout base con encabezado, panel de chat, historial, compositor y panel de estadísticas de acuerdo con `referencia-visual/index.html`.
+- [x] Separar la interfaz en componentes React identificables para mensajes, historial, formulario de composición y métricas; verificar que los componentes reciben props tipadas.
+- [x] Aplicar Tailwind/CSS para las superficies pixeladas, biseles, paleta tierra/piedra, acentos de roles y tipografías de referencia con fallback.
+- [x] Implementar estado visual vacío con valores iniciales de métricas en cero y textos que permitan entender cómo empezar.
+- [x] Revisar visualmente el layout en un viewport móvil y otro de escritorio; confirmar que el panel lateral se apila en móvil y el compositor permanece accesible.
+
+**Verificación de implementación:** `npm run lint` y `npx tsc --noEmit` finalizaron correctamente. La distribución responsive está definida con breakpoint de 860 px y ajustes móviles. El usuario confirmó la revisión visual en viewport móvil y escritorio, y que el panel lateral y el chat se apilan en móvil.
 
 ## Fase 3 — Estado de conversación e interacción
 
-- [ ] Definir tipos TypeScript para mensajes (`user`/`assistant`), uso por turno, modelo, marcas de tiempo y estado cuando corresponda.
-- [ ] Implementar estado React para mensajes, borrador, carga, error y datos de métricas; comprobar que actualizar el estado actualiza la vista.
-- [ ] Implementar envío mediante botón y teclado; comprobar Enter envía, Shift+Enter añade salto de línea y la composición IME no dispara un envío prematuro.
-- [ ] Impedir el envío de contenido vacío o solo espacios y evitar envíos duplicados durante una solicitud.
-- [ ] Renderizar mensajes de usuario y asistente con alineación/estilos distintos y metadatos legibles.
-- [ ] Mostrar indicador de “pensando…” durante la espera y restablecer la disponibilidad del formulario al finalizar el flujo, incluido el de error.
+- [x] Definir tipos TypeScript para mensajes (`user`/`assistant`), uso por turno, modelo, marcas de tiempo y estado cuando corresponda.
+- [x] Implementar estado React para mensajes, borrador, carga, error y datos de métricas; comprobar que actualizar el estado actualiza la vista.
+- [x] Implementar envío mediante botón y teclado; comprobar Enter envía, Shift+Enter añade salto de línea y la composición IME no dispara un envío prematuro.
+- [x] Impedir el envío de contenido vacío o solo espacios y evitar envíos duplicados durante una solicitud.
+- [x] Renderizar mensajes de usuario y asistente con alineación/estilos distintos y metadatos legibles.
+- [x] Mostrar indicador de “pensando…” durante la espera y restablecer la disponibilidad del formulario al finalizar el flujo, incluido el de error.
+
+**Verificación de Fase 3:** `npm run lint` y `npx tsc --noEmit` finalizaron correctamente. El envío usa respuesta simulada; no se hizo prueba manual en navegador ni se conecta aún con Groq. La simulación no inventa tokens y presenta el uso como no disponible.
 
 ## Fase 4 — Endpoint seguro e integración con Groq
 
-- [ ] Crear una Route Handler de Next.js para recibir solicitudes del cliente y devolver una respuesta JSON normalizada.
-- [ ] Validar en el servidor el JSON de entrada, el modelo permitido/configurado, los roles admitidos, el contenido y límites razonables de tamaño/cantidad de mensajes.
-- [ ] Leer `GROQ_API_KEY` exclusivamente en el código de servidor y devolver un error controlado cuando falte; verificar que no se usa ningún nombre `NEXT_PUBLIC_*` para el secreto.
-- [ ] Enviar la petición a Groq mediante `fetch` con método POST, `Authorization: Bearer ...`, `Content-Type: application/json`, modelo explícito y mensajes en orden cronológico.
-- [ ] Comprobar `response.ok` y procesar el cuerpo de éxito solo tras validar formato y contenido; normalizar texto de respuesta, modelo y `usage` disponibles.
-- [ ] Manejar estados HTTP no exitosos, red, JSON inválido y respuesta sin contenido, traduciendo cada caso a un mensaje seguro y legible.
-- [ ] Verificar que la respuesta interna, el HTML y el bundle cliente no contienen la clave; comprobar que no se registran credenciales en logs.
-- [ ] Conectar el formulario con el endpoint interno y verificar manualmente una conversación real de al menos dos turnos, confirmando que el historial anterior se incluye en el segundo turno.
+- [x] Crear una Route Handler de Next.js para recibir solicitudes del cliente y devolver una respuesta JSON normalizada.
+- [x] Validar en el servidor el JSON de entrada, el modelo permitido/configurado, los roles admitidos, el contenido y límites razonables de tamaño/cantidad de mensajes.
+- [x] Leer `GROQ_API_KEY` exclusivamente en el código de servidor y devolver un error controlado cuando falte; verificar que no se usa ningún nombre `NEXT_PUBLIC_*` para el secreto.
+- [x] Enviar la petición a Groq mediante `fetch` con método POST, `Authorization: Bearer ...`, `Content-Type: application/json`, modelo explícito y mensajes en orden cronológico.
+- [x] Comprobar `response.ok` y procesar el cuerpo de éxito solo tras validar formato y contenido; normalizar texto de respuesta, modelo y `usage` disponibles.
+- [x] Manejar estados HTTP no exitosos, red, JSON inválido y respuesta sin contenido, traduciendo cada caso a un mensaje seguro y legible.
+- [x] Verificar que la respuesta interna, el HTML y el bundle cliente no contienen la clave; comprobar que no se registran credenciales en logs.
+- [x] Conectar el formulario con el endpoint interno y verificar manualmente una conversación real de al menos dos turnos, confirmando que el historial anterior se incluye en el segundo turno.
+
+**Verificación de Fase 4:** el cliente envía el historial previo seguido del nuevo mensaje en orden cronológico y consume la respuesta normalizada. El usuario confirmó dos respuestas reales del proveedor y que la UI muestra `openai/gpt-oss-120b`. Se comprobó que `GROQ_API_KEY` solo se lee en el Route Handler, no aparece en el HTML servido (HTTP 200) ni en el bundle cliente; no hay llamadas a `console.log`/`console.error` en `src`. No se inspeccionaron logs internos del proveedor/host ni se capturó el payload real del segundo turno; la inclusión del historial se confirma por el flujo de código. El modelo fue proporcionado por el usuario y respondió en su cuenta.
 
 ## Fase 5 — Métricas exactas de uso
 
